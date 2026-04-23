@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>USDT/TRY 多平台价格与深度对比</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <section class="toolbar" aria-label="行情控制区">
+        <div>
+          <p class="eyebrow">Live Market Monitor</p>
+          <h1>USDT/TRY 价格、深度与套利监控</h1>
+        </div>
+        <div class="controls">
+          <div class="field">
+            <label for="levelCount">对比档位</label>
+            <select id="levelCount">
+              <option value="5">5 档</option>
+              <option value="10" selected>10 档</option>
+              <option value="20">20 档</option>
+            </select>
+          </div>
+          <button id="refreshButton" type="button">刷新</button>
+        </div>
+      </section>
+
+      <section class="summary" aria-label="价格差价摘要">
+        <article>
+          <span>最低卖价</span>
+          <strong id="lowestAsk">--</strong>
+          <small id="lowestAskExchange">等待数据</small>
+        </article>
+        <article>
+          <span>最高买价</span>
+          <strong id="highestBid">--</strong>
+          <small id="highestBidExchange">等待数据</small>
+        </article>
+        <article>
+          <span>盘口差价</span>
+          <strong id="crossSpread">--</strong>
+          <small>最高买价 - 最低卖价</small>
+        </article>
+        <article>
+          <span>差价比例</span>
+          <strong id="crossSpreadPercent">--</strong>
+          <small>用于快速观察套利空间</small>
+        </article>
+      </section>
+
+      <section class="status-line" aria-live="polite">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="statusText">准备加载数据...</span>
+        <span id="updatedAt"></span>
+      </section>
+
+      <section class="module-nav" aria-label="功能模块">
+        <button type="button" data-open-module="decision">交易决策</button>
+        <button type="button" data-open-module="comparison">价格对比</button>
+        <button type="button" data-open-module="books">盘口深度</button>
+        <button type="button" data-open-module="chart">走势与深度</button>
+        <button type="button" data-open-module="arbitrage">套利监控</button>
+        <button type="button" data-open-module="fx">外汇价格</button>
+      </section>
+
+      <section class="quick-board panel" aria-label="首页工作台">
+        <div class="panel-title">
+          <div>
+            <h2>首页工作台</h2>
+            <span>这里只保留核心行情摘要；点击上方模块会切换下面的工作区</span>
+          </div>
+          <strong>Dashboard</strong>
+        </div>
+        <div class="quick-grid">
+          <article>
+            <span>下一步</span>
+            <strong>打开交易决策</strong>
+            <small>输入金额、方向、手续费方式，查看推荐交易所和拆单比例</small>
+          </article>
+          <article>
+            <span>重点检查</span>
+            <strong>盘口深度</strong>
+            <small>下单前确认可成交数量，避免价格滑点过大</small>
+          </article>
+          <article>
+            <span>辅助参考</span>
+            <strong>外汇与套利</strong>
+            <small>用公开 USD/TRY 参考价观察 USDT/TRY 是否偏离</small>
+          </article>
+        </div>
+      </section>
+
+      <section class="decision-panel panel module-panel" data-module-panel="decision" aria-label="交易决策面板">
+        <div class="panel-title">
+          <div>
+            <h2>交易决策面板</h2>
+            <span>输入金额，按当前盘口模拟买入或卖出 USDT</span>
+          </div>
+          <strong id="decisionDirectionBadge">TRY -> USDT</strong>
+        </div>
+        <div class="decision-controls">
+          <div class="field">
+            <label for="tradeDirection">交易方向</label>
+            <select id="tradeDirection">
+              <option value="buy" selected>TRY -> USDT</option>
+              <option value="sell">USDT -> TRY</option>
+            </select>
+          </div>
+          <div class="field">
+            <label id="tradeAmountLabel" for="tryAmount">计划使用金额 TRY</label>
+            <input id="tryAmount" type="number" min="0" step="1000" value="100000" />
+          </div>
+          <div class="field">
+            <label for="feeMode">成交方式</label>
+            <select id="feeMode">
+              <option value="taker" selected>Taker 吃单</option>
+              <option value="maker">Maker 挂单</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="strategyMode">策略</label>
+            <select id="strategyMode">
+              <option value="best" selected>最便宜优先</option>
+              <option value="liquidity">深度优先</option>
+            </select>
+          </div>
+        </div>
+        <div class="decision-summary">
+          <article>
+            <span>推荐平台</span>
+            <strong id="decisionVenue">--</strong>
+            <small id="decisionReason">等待盘口数据</small>
+          </article>
+          <article>
+            <span>预计获得</span>
+            <strong id="decisionUsdt">--</strong>
+            <small id="decisionReceiveLabel">扣除预估手续费后</small>
+          </article>
+          <article>
+            <span>综合均价</span>
+            <strong id="decisionAvg">--</strong>
+            <small>TRY / USDT</small>
+          </article>
+          <article>
+            <span>预计滑点</span>
+            <strong id="decisionSlippage">--</strong>
+            <small>相对卖一价</small>
+          </article>
+        </div>
+        <div class="split-plan">
+          <div class="split-plan-head">
+            <h3>最优拆单方案</h3>
+            <span id="splitPlanSummary">等待盘口数据</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>交易所</th>
+                  <th>分配比例</th>
+                  <th id="splitSpendHeader">买入金额 TRY</th>
+                  <th id="splitReceiveHeader">预计 USDT</th>
+                  <th>均价</th>
+                  <th>费率</th>
+                  <th>吃到档位</th>
+                </tr>
+              </thead>
+              <tbody id="splitPlanBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>排名</th>
+                <th>交易所</th>
+                <th id="decisionReceiveHeader">预计 USDT</th>
+                <th>综合均价</th>
+                <th>费率</th>
+                <th>手续费 TRY</th>
+                <th>滑点</th>
+                <th>吃到档位</th>
+                <th>深度状态</th>
+              </tr>
+            </thead>
+            <tbody id="decisionBody"></tbody>
+          </table>
+        </div>
+        <div class="fee-config">
+          <div class="fee-config-head">
+            <div>
+              <h3>手续费配置</h3>
+              <span id="feeConfigStatus">单位：%，修改后点击配置生效</span>
+            </div>
+            <button id="applyFeeConfig" class="config-button" type="button">配置</button>
+          </div>
+          <div class="fee-grid" id="feeGrid"></div>
+        </div>
+      </section>
+
+      <section class="arbitrage panel module-panel" data-module-panel="arbitrage" aria-label="USD USDT 套利机会">
+        <div class="panel-title">
+          <div>
+            <h2>USD/USDT 隐含价格与套利机会</h2>
+            <span id="arbHint">用公开 USD/TRY 价格对比各平台 USDT/TRY 盘口</span>
+          </div>
+          <strong id="fxBenchmark">--</strong>
+        </div>
+        <div class="arb-summary">
+          <article>
+            <span>最低买入 USDT</span>
+            <strong id="bestUsdtBuy">--</strong>
+            <small id="bestUsdtBuyVenue">等待数据</small>
+          </article>
+          <article>
+            <span>最高卖出 USDT</span>
+            <strong id="bestUsdtSell">--</strong>
+            <small id="bestUsdtSellVenue">等待数据</small>
+          </article>
+          <article>
+            <span>可套利 USDT 数量</span>
+            <strong id="arbVolume">--</strong>
+            <small>按当前选择档位估算</small>
+          </article>
+          <article>
+            <span>估算 TRY 利润</span>
+            <strong id="arbProfit">--</strong>
+            <small>未扣手续费和滑点</small>
+          </article>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>平台</th>
+                <th>买 USDT 成本</th>
+                <th>卖 USDT 回收</th>
+                <th>买入机会</th>
+                <th>卖出机会</th>
+                <th>可套利数量</th>
+                <th>估算利润 TRY</th>
+              </tr>
+            </thead>
+            <tbody id="arbBody"></tbody>
+          </table>
+        </div>
+        <div class="fx-note">
+          说明：这里的 USD/USDT 是用 USD/TRY 公开参考价和 USDT/TRY 盘口换算的隐含价格，不代表你已经拥有 USD 或可完成法币出入金；实际套利还要扣手续费、提现费、滑点、转账时间和额度限制。
+        </div>
+      </section>
+
+      <section class="comparison panel module-panel" data-module-panel="comparison" aria-label="交易所价格对比">
+        <div class="panel-title">
+          <h2>价格对比</h2>
+          <span id="comparisonHint">最新价、买一、卖一和前 10 档深度</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>交易所</th>
+                <th>最新价</th>
+                <th>买一</th>
+                <th>卖一</th>
+                <th>买卖价差</th>
+                <th id="bidDepthHeader">前 10 档买量</th>
+                <th id="askDepthHeader">前 10 档卖量</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody id="comparisonBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="exchangeBooks" class="exchange-books module-panel" data-module-panel="books" aria-label="各平台盘口"></section>
+
+      <section class="fx-panel panel module-panel" data-module-panel="fx" aria-label="外汇平台 USD/TRY">
+        <div class="panel-title">
+          <div>
+            <h2>公开 USD/TRY 价格</h2>
+            <span>不接账户，只查询公开外汇参考价格</span>
+          </div>
+          <strong>FX</strong>
+        </div>
+        <div class="fx-note">
+          这里展示的是公开价格查询源，不是经纪商账户成交数据。TradingView / Yahoo 这类数据可能是延迟报价或参考报价，适合做价格观察，不等同于可直接成交盘口。
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>数据源</th>
+                <th>USD/TRY 价格</th>
+                <th>Bid</th>
+                <th>Ask</th>
+                <th>更新时间</th>
+                <th>数据性质</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody id="fxBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="market-chart panel module-panel" data-module-panel="chart" aria-label="交易所价格折线与市场深度">
+        <div class="panel-title">
+          <div>
+            <h2>价格走势与市场深度</h2>
+            <span id="chartHint">5 个交易所的 USDT/TRY 实时价格折线和当前档位深度</span>
+          </div>
+          <div class="chart-tools">
+            <div class="field">
+              <label for="chartPeriod">周期</label>
+              <select id="chartPeriod">
+                <option value="1d" selected>1天</option>
+                <option value="3d">3天</option>
+                <option value="7d">7天</option>
+                <option value="1m">1月</option>
+              </select>
+            </div>
+            <strong id="chartRange">--</strong>
+          </div>
+        </div>
+        <div class="chart-layout">
+          <div class="chart-area">
+            <svg id="priceChart" viewBox="0 0 920 300" role="img" aria-label="价格折线对比图"></svg>
+          </div>
+          <div class="depth-legend" id="depthLegend"></div>
+        </div>
+      </section>
+    </main>
+
+    <template id="exchangeBookTemplate">
+      <article class="book-card panel">
+        <div class="panel-title">
+          <div>
+            <h2 data-role="name">交易所</h2>
+            <span data-role="meta">USDT/TRY</span>
+          </div>
+          <strong data-role="last">--</strong>
+        </div>
+        <div class="book-grid">
+          <div>
+            <h3>卖盘 Asks</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>价格</th>
+                  <th>数量</th>
+                  <th>金额</th>
+                </tr>
+              </thead>
+              <tbody data-role="asks"></tbody>
+            </table>
+          </div>
+          <div>
+            <h3>买盘 Bids</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>价格</th>
+                  <th>数量</th>
+                  <th>金额</th>
+                </tr>
+              </thead>
+              <tbody data-role="bids"></tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+    </template>
+
+    <div id="toastModal" class="toast-modal hidden" aria-hidden="true">
+      <div class="toast-backdrop"></div>
+      <div class="toast-dialog" role="dialog" aria-modal="true" aria-labelledby="toastTitle">
+        <div class="toast-header">
+          <strong id="toastTitle">提示</strong>
+        </div>
+        <div class="toast-body">
+          <p id="toastMessage">--</p>
+          <small id="toastCountdown">5 秒后自动关闭</small>
+        </div>
+        <div class="toast-actions">
+          <button id="toastConfirm" type="button">确认</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>
